@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APEX v2 — Career Autopilot System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #020409;
+    --bg2: #060d1a;
+    --panel: rgba(6, 20, 45, 0.75);
+    --border: rgba(0, 255, 200, 0.18);
+    --border-hot: rgba(0, 255, 200, 0.6);
+    --cyan: #00ffc8;
+    --cyan2: #00c9ff;
+    --red: #ff2d55;
+    --orange: #ff6b35;
+    --yellow: #ffd60a;
+    --green: #30d158;
+    --purple: #bf5af2;
+    --text: #c8d8e8;
+    --text-dim: #5a7a99;
+    --glow: 0 0 20px rgba(0,255,200,0.3), 0 0 60px rgba(0,255,200,0.1);
+    --glow-red: 0 0 20px rgba(255,45,85,0.4);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  html { scroll-behavior: smooth; }
+  
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', 'Space Grotesk', 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,200,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,200,0.025) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 20% 20%, rgba(0,201,255,0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(191,90,242,0.05) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+    animation: bgShift 20s ease-in-out infinite alternate;
+  }
+  @keyframes bgShift {
+    0% { transform: translate(0, 0); }
+    100% { transform: translate(30px, 20px); }
+  }
+
+  /* ── LAYOUT ── */
+  .app { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* ── HEADER ── */
+  header {
+    padding: 30px 0 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .logo-icon {
+    width: 48px; height: 48px;
+    border: 1px solid var(--cyan);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    box-shadow: var(--glow);
+    animation: pulse-border 3s ease-in-out infinite;
+  }
+  @keyframes pulse-border {
+    0%, 100% { box-shadow: 0 0 10px rgba(0,255,200,0.3); }
+    50% { box-shadow: 0 0 30px rgba(0,255,200,0.6), 0 0 60px rgba(0,255,200,0.2); }
+  }
+  .logo-text h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--cyan);
+    letter-spacing: 4px;
+    text-shadow: 0 0 20px rgba(0,255,200,0.5);
+  }
+  .logo-text p {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .status-bar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .status-dot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text-dim);
+  }
+  .dot.active { background: var(--green); box-shadow: 0 0 8px var(--green); animation: blink 2s infinite; }
+  .dot.warn { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+  .dot.dead { background: var(--red); }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    padding-bottom: 0;
+  }
+  .tab {
+    padding: 10px 20px;
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    cursor: pointer;
+    border: none;
+    background: none;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .tab:hover { color: var(--cyan); }
+  .tab.active {
+    color: var(--cyan);
+    border-bottom-color: var(--cyan);
+    text-shadow: 0 0 10px rgba(0,255,200,0.5);
+  }
+
+  /* ── PANELS ── */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    transition: border-color 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity: 0.5;
+  }
+  .panel:hover { border-color: var(--border-hot); }
+  .panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .panel-title::before {
+    content: '';
+    width: 3px; height: 14px;
+    background: var(--cyan);
+    border-radius: 2px;
+    box-shadow: 0 0 8px var(--cyan);
+  }
+
+  /* ── GRID LAYOUTS ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .col-span-2 { grid-column: span 2; }
+  @media(max-width: 900px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .col-span-2 { grid-column: span 1; }
+  }
+
+  /* ── FORM ELEMENTS ── */
+  .form-group { margin-bottom: 18px; }
+  label {
+    display: block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+  input, select, textarea {
+    width: 100%;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(0,255,200,0.08);
+  }
+  select option { background: #060d1a; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 6px;
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(0,255,200,0.2), rgba(0,201,255,0.1));
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, rgba(0,255,200,0.3), rgba(0,201,255,0.2));
+    box-shadow: var(--glow);
+    transform: translateY(-1px);
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, rgba(255,45,85,0.2), rgba(255,107,53,0.1));
+    border: 1px solid var(--red);
+    color: var(--red);
+  }
+  .btn-danger:hover {
+    box-shadow: var(--glow-red);
+    transform: translateY(-1px);
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-full { width: 100%; justify-content: center; }
+  
+  /* Scan animation */
+  .btn.scanning { animation: scan-pulse 1s ease-in-out infinite; }
+  @keyframes scan-pulse {
+    0%,100%{box-shadow: var(--glow)}
+    50%{box-shadow: 0 0 40px rgba(0,255,200,0.6), 0 0 80px rgba(0,255,200,0.2)}
+  }
+
+  /* ── SCORE BARS ── */
+  .score-bar { margin-bottom: 14px; }
+  .score-bar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .score-bar-label { font-family: 'Rajdhani', sans-serif; font-weight: 600; font-size: 13px; }
+  .score-bar-value { font-family: 'Share Tech Mono', monospace; font-size: 11px; }
+  .score-bar-track {
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 1s cubic-bezier(0.4,0,0.2,1);
+    width: 0;
+  }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 600;
+    border: 1px solid currentColor;
+  }
+  .badge-green { color: var(--green); background: rgba(48,209,88,0.1); }
+  .badge-red { color: var(--red); background: rgba(255,45,85,0.1); }
+  .badge-orange { color: var(--orange); background: rgba(255,107,53,0.1); }
+  .badge-yellow { color: var(--yellow); background: rgba(255,214,10,0.1); }
+  .badge-cyan { color: var(--cyan); background: rgba(0,255,200,0.1); }
+  .badge-purple { color: var(--purple); background: rgba(191,90,242,0.1); }
+
+  /* ── OUTPUT AREA ── */
+  .output-box {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    font-family: 'Inter', 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 500px;
+    overflow-y: auto;
+    position: relative;
+  }
+  .output-box::-webkit-scrollbar { width: 4px; }
+  .output-box::-webkit-scrollbar-track { background: transparent; }
+  .output-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  
+  /* Markdown-like styling in output */
+  .output-box .h2 { color: var(--cyan); font-size: 13px; letter-spacing: 2px; display: block; margin: 16px 0 8px; }
+  .output-box .bullet { color: var(--cyan2); }
+  .output-box .score { color: var(--yellow); }
+  .output-box .danger { color: var(--red); }
+  .output-box .good { color: var(--green); }
+
+  /* ── RISK GAUGE ── */
+  .gauge-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .gauge-label { font-family: 'Orbitron', monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); }
+  .gauge-value { font-family: 'Orbitron', monospace; font-size: 28px; font-weight: 900; }
+
+  /* ── TICKER ── */
+  .ticker-wrap {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: rgba(0,0,0,0.4);
+    margin-bottom: 24px;
+  }
+  .ticker {
+    display: flex;
+    gap: 60px;
+    padding: 10px 20px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    animation: ticker 30s linear infinite;
+    white-space: nowrap;
+  }
+  .ticker-item { display: flex; gap: 8px; align-items: center; }
+  .ticker-up { color: var(--green); }
+  .ticker-down { color: var(--red); }
+  @keyframes ticker { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+
+  /* ── SCAN LINE EFFECT ── */
+  .scanline {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity: 0;
+    animation: scanline 3s ease-in-out infinite;
+  }
+  @keyframes scanline { 0%{top:0;opacity:0} 10%{opacity:0.6} 90%{opacity:0.6} 100%{top:100%;opacity:0} }
+
+  /* ── PAGE SECTIONS ── */
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ── LOADING ── */
+  .loading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--cyan);
+  }
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--cyan);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  /* ── SOURCE CARD ── */
+  .source-card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    transition: border-color 0.2s;
+  }
+  .source-card:hover { border-color: var(--border-hot); }
+  .source-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .source-card-title { font-weight: 600; font-size: 13px; color: var(--text); }
+  .source-card-body { color: var(--text-dim); font-size: 12px; line-height: 1.5; }
+  .source-link { color: var(--cyan); text-decoration: none; font-size: 10px; font-family: monospace; }
+  .source-link:hover { text-decoration: underline; }
+
+  /* ── TRIANGULATION ── */
+  .tri-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 6px;
+    border: 1px solid;
+    margin-bottom: 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+  }
+  .tri-ok { border-color: rgba(48,209,88,0.3); background: rgba(48,209,88,0.05); color: var(--green); }
+  .tri-warn { border-color: rgba(255,214,10,0.3); background: rgba(255,214,10,0.05); color: var(--yellow); }
+
+  /* ── SECTION DIVIDER ── */
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+  .mb-20 { margin-bottom: 20px; }
+  .mt-20 { margin-top: 20px; }
+  .gap-16 { gap: 16px; }
+  .flex { display: flex; }
+  .flex-wrap { flex-wrap: wrap; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+
+  /* ── CAREER MAP TABLE ── */
+  .career-table { width: 100%; border-collapse: collapse; }
+  .career-table th {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .career-table td {
+    padding: 10px 12px;
+    font-size: 13px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .career-table tr:hover td { background: rgba(0,255,200,0.03); }
+
+  /* ── NOTICE BOX ── */
+  .notice {
+    padding: 14px 18px;
+    border-radius: 8px;
+    border-left: 3px solid var(--yellow);
+    background: rgba(255,214,10,0.05);
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+  }
+  .notice strong { color: var(--yellow); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⬡</div>
+      <div class="logo-text">
+        <h1>APEX v2</h1>
+        <p>Advanced Predictive Engine for Career X-ray</p>
+      </div>
+    </div>
+    <div class="status-bar" id="statusBar">
+      <div class="status-dot"><span class="dot" id="dotGroq"></span><span id="lblGroq">GROQ</span></div>
+      <div class="status-dot"><span class="dot" id="dotDDG"></span><span id="lblDDG">SEARCH</span></div>
+      <div class="status-dot"><span class="dot" id="dotYT"></span><span id="lblYT">YOUTUBE</span></div>
+      <div class="status-dot"><span class="dot active"></span><span id="sysTime">--:--:--</span></div>
+    </div>
+  </header>
+
+  <!-- TICKER -->
+  <div class="ticker-wrap">
+    <div class="ticker" id="ticker">
+      <span class="ticker-item"><span class="ticker-up">▲</span> AI/ML ENG +88%</span>
+      <span class="ticker-item"><span class="ticker-down">▼</span> DATA ENTRY −92%</span>
+      <span class="ticker-item"><span class="ticker-up">▲</span> DEVOPS +80%</span>
+      <span class="ticker-item"><span class="ticker-down">▼</span> PROMPT ENG −55%</span>
+      <span class="ticker-item"><span class="ticker-up">▲</span> CYBERSEC +85%</span>
+      <span class="ticker-item"><span class="ticker-down">▼</span> BLOCKCHAIN −62%</span>
+      <span class="ticker-item"><span class="ticker-up">▲</span> QUANTUM +78%</span>
+      <span class="ticker-item"><span class="ticker-down">▼</span> IT SUPPORT −75%</span>
+      <!-- duplicate for seamless loop -->
+      <span class="ticker-item"><span class="ticker-up">▲</span> AI/ML ENG +88%</span>
+      <span class="ticker-item"><span class="ticker-down">▼</span> DATA ENTRY −92%</span>
+      <span class="ticker-item"><span class="ticker-up">▲</span> DEVOPS +80%</span>
+      <span class="ticker-item"><span class="ticker-down">▼</span> PROMPT ENG −55%</span>
+      <span class="ticker-item"><span class="ticker-up">▲</span> CYBERSEC +85%</span>
+      <span class="ticker-item"><span class="ticker-down">▼</span> BLOCKCHAIN −62%</span>
+      <span class="ticker-item"><span class="ticker-up">▲</span> QUANTUM +78%</span>
+      <span class="ticker-item"><span class="ticker-down">▼</span> IT SUPPORT −75%</span>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <nav class="tabs">
+    <button class="tab active" onclick="showPage('brain')">⬡ Daily Brain</button>
+    <button class="tab" onclick="showPage('career')">◈ Career Analyzer</button>
+    <button class="tab" onclick="showPage('geo')">◉ Geo Risk Engine</button>
+    <button class="tab" onclick="showPage('map')">▦ Career Map</button>
+    <button class="tab" onclick="showPage('youtube')">▷ CEO Insights</button>
+    <button class="tab" onclick="showPage('search')">⌕ Research</button>
+  </nav>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- PAGE: DAILY BRAIN -->
+  <!-- ═══════════════════════════════════════ -->
+  <div class="page active" id="page-brain">
+    <div class="notice">
+      <strong>⚡ Daily Brain Mode:</strong> Scans are cached for 24 hours to preserve resources. First run triggers a full internet sweep.
+    </div>
+    <div class="grid-2" style="margin-bottom:20px">
+      <div class="panel">
+        <div class="panel-title">Intel Briefing</div>
+        <div id="brainOutput" class="output-box" style="min-height:360px">
+          <span style="color:var(--text-dim)">// Awaiting scan... Click INITIATE SCAN to begin.</span>
+        </div>
+        <div style="margin-top:16px">
+          <button class="btn btn-primary btn-full" id="btnBrain" onclick="runDailyBrain()">
+            ⬡ Initiate Daily Brain Scan
+          </button>
+        </div>
+      </div>
+      <div>
+        <div class="panel mb-20">
+          <div class="panel-title">Survival Snapshot</div>
+          <div id="survivalBars">
+            <!-- filled by JS -->
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Threat Matrix</div>
+          <canvas id="threatChart" height="180"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Source Intelligence</div>
+      <div id="brainSources"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- PAGE: CAREER ANALYZER -->
+  <!-- ═══════════════════════════════════════ -->
+  <div class="page" id="page-career">
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">Career Parameters</div>
+        <div class="form-group">
+          <label>Career / Role</label>
+          <input type="text" id="careerInput" placeholder="e.g. Full-Stack Developer" value="AI/ML Engineer">
+        </div>
+        <div class="form-group">
+          <label>Education</label>
+          <select id="educationInput">
+            <option value="B.Tech CS India">B.Tech CS (India)</option>
+            <option value="B.Sc CS India">B.Sc CS (India)</option>
+            <option value="MCA India">MCA (India)</option>
+            <option value="B.Tech non-CS India">B.Tech Non-CS (India)</option>
+            <option value="Bootcamp Graduate">Bootcamp Graduate</option>
+            <option value="Self-taught">Self-taught</option>
+            <option value="MS CS USA">MS CS (USA/Abroad)</option>
+            <option value="PhD CS">PhD CS</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Country</label>
+          <select id="countryInput">
+            <option value="IN">India</option>
+            <option value="US">United States</option>
+            <option value="DE">Germany</option>
+            <option value="SG">Singapore</option>
+            <option value="CA">Canada</option>
+            <option value="GB">United Kingdom</option>
+            <option value="PK">Pakistan</option>
+            <option value="CN">China</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Income Level</label>
+          <select id="incomeInput">
+            <option value="low">Low (Under ₹5L / $15k)</option>
+            <option value="middle" selected>Middle (₹5–20L / $15–80k)</option>
+            <option value="upper-middle">Upper Middle (₹20–50L / $80–150k)</option>
+            <option value="high">High (₹50L+ / $150k+)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Planning Horizon (Months)</label>
+          <select id="horizonInput">
+            <option value="3">3 months</option>
+            <option value="6">6 months</option>
+            <option value="12" selected>12 months</option>
+            <option value="24">24 months</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Study Preference</label>
+          <select id="studyPreferenceInput">
+            <option value="study">I want a study route</option>
+            <option value="no_study" selected>No further study (projects + certs)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-full" id="btnCareer" onclick="analyzeCareer()">
+          ◈ Run Career Analysis
+        </button>
+      </div>
+
+      <div>
+        <div class="panel mb-20" id="careerScorePanel" style="display:none">
+          <div class="panel-title">Survival Score</div>
+          <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+            <div class="gauge-wrap">
+              <canvas id="survivalGauge" width="140" height="140"></canvas>
+              <div class="gauge-label">2025–2028</div>
+            </div>
+            <div style="flex:1">
+              <div id="careerMeta"></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">AI Analysis</div>
+          <div id="careerOutput" class="output-box" style="min-height:320px">
+            <span style="color:var(--text-dim)">// Configure parameters and run analysis...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel mt-20">
+      <div class="panel-title">Research Sources</div>
+      <div id="careerSources"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- PAGE: GEO RISK ENGINE -->
+  <!-- ═══════════════════════════════════════ -->
+  <div class="page" id="page-geo">
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">Geopolitical Risk Calculator</div>
+        <div class="form-group">
+          <label>Company Country</label>
+          <select id="geoCompany">
+            <option value="IL">🇮🇱 Israel</option>
+            <option value="RU">🇷🇺 Russia</option>
+            <option value="UA">🇺🇦 Ukraine</option>
+            <option value="CN">🇨🇳 China</option>
+            <option value="US">🇺🇸 United States</option>
+            <option value="IN">🇮🇳 India</option>
+            <option value="DE">🇩🇪 Germany</option>
+            <option value="SG">🇸🇬 Singapore</option>
+            <option value="PK">🇵🇰 Pakistan</option>
+            <option value="CA">🇨🇦 Canada</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Your Country (Employee)</label>
+          <select id="geoEmployee">
+            <option value="IN" selected>🇮🇳 India</option>
+            <option value="PK">🇵🇰 Pakistan</option>
+            <option value="US">🇺🇸 United States</option>
+            <option value="DE">🇩🇪 Germany</option>
+            <option value="SG">🇸🇬 Singapore</option>
+            <option value="CA">🇨🇦 Canada</option>
+            <option value="GB">🇬🇧 United Kingdom</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Your Role</label>
+          <input type="text" id="geoRole" placeholder="e.g. Backend Engineer" value="Software Engineer">
+        </div>
+        <button class="btn btn-danger btn-full" id="btnGeo" onclick="calcGeoRisk()">
+          ◉ Calculate Risk Profile
+        </button>
+
+        <div class="divider"></div>
+
+        <div class="panel-title">Country Risk Reference</div>
+        <div id="geoCountryList">
+          <!-- filled by JS -->
+        </div>
+      </div>
+
+      <div>
+        <div class="panel mb-20" id="geoResultPanel" style="display:none">
+          <div class="panel-title">Risk Assessment</div>
+          <div style="display:flex;gap:20px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
+            <div class="gauge-wrap">
+              <canvas id="riskGauge" width="140" height="140"></canvas>
+              <div class="gauge-label">Composite Risk</div>
+            </div>
+            <div style="flex:1" id="geoMeta"></div>
+          </div>
+          <canvas id="geoBarChart" height="160"></canvas>
+        </div>
+        <div class="panel">
+          <div class="panel-title">APEX Risk Intelligence</div>
+          <div id="geoOutput" class="output-box" style="min-height:300px">
+            <span style="color:var(--text-dim)">// Select parameters and calculate risk...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- PAGE: CAREER MAP -->
+  <!-- ═══════════════════════════════════════ -->
+  <div class="page" id="page-map">
+    <div class="grid-2" style="margin-bottom:20px">
+      <div class="panel">
+        <div class="panel-title">Career Survival Probability 2025–2028</div>
+        <canvas id="careerMapChart" height="320"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Trend Classification</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+          <span class="badge badge-green">● Rising</span>
+          <span class="badge badge-yellow">● Stable</span>
+          <span class="badge badge-red">● Dying</span>
+          <span class="badge badge-orange">● Falling</span>
+        </div>
+        <table class="career-table" id="careerTable">
+          <thead>
+            <tr>
+              <th>Career</th>
+              <th>Score</th>
+              <th>Trend</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody id="careerTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- PAGE: CEO INSIGHTS (YouTube) -->
+  <!-- ═══════════════════════════════════════ -->
+  <div class="page" id="page-youtube">
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">CEO / Researcher Talk Analysis</div>
+        <p style="font-size:13px;color:var(--text-dim);margin-bottom:16px;line-height:1.6">
+          Paste a YouTube video ID from a tech CEO or researcher talk. APEX reads the transcript (no download) and extracts career intelligence.
+        </p>
+        <div class="form-group">
+          <label>YouTube Video ID</label>
+          <input type="text" id="ytVideoId" placeholder="e.g. dQw4w9WgXcQ (from youtube.com/watch?v=...)">
+        </div>
+        <div class="notice" style="margin-top:0">
+          <strong>Suggested:</strong> Sam Altman on future of work, Jensen Huang keynotes, Demis Hassabis on AGI, Sundar Pichai developer talks.
+        </div>
+        <button class="btn btn-primary btn-full" id="btnYT" onclick="analyzeYT()">
+          ▷ Extract Career Intelligence
+        </button>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Intelligence Extract</div>
+        <div id="ytOutput" class="output-box" style="min-height:400px">
+          <span style="color:var(--text-dim)">// Paste a video ID and run analysis...</span>
+        </div>
+        <div id="ytMeta" style="margin-top:12px;display:none">
+          <div class="flex items-center gap-16 flex-wrap">
+            <span class="badge badge-cyan">CEO STATEMENT</span>
+            <span class="badge badge-purple" id="ytTrustBadge">TRUST: —</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!-- PAGE: RESEARCH SEARCH -->
+  <!-- ═══════════════════════════════════════ -->
+  <div class="page" id="page-search">
+    <div class="panel mb-20">
+      <div class="panel-title">Trust-Ranked Research Engine</div>
+      <div style="display:flex;gap:12px">
+        <input type="text" id="searchQuery" placeholder="e.g. AGI impact on software engineering jobs 2025" style="flex:1">
+        <button class="btn btn-primary" id="btnSearch" onclick="runSearch()">⌕ Search</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div>
+        <div class="panel">
+          <div class="panel-title">Results (Trust-Sorted)</div>
+          <div id="searchResults">
+            <span style="color:var(--text-dim);font-size:13px">// Enter a query and search...</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="panel mb-20">
+          <div class="panel-title">Triangulation Report</div>
+          <div id="triangulationBox">
+            <span style="color:var(--text-dim);font-size:13px">// Awaiting search results...</span>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Source Trust Hierarchy</div>
+          <div>
+            <div class="score-bar">
+              <div class="score-bar-header">
+                <span class="score-bar-label">CEO Statements</span>
+                <span class="score-bar-value" style="color:var(--cyan)">0.95</span>
+              </div>
+              <div class="score-bar-track"><div class="score-bar-fill" style="width:95%;background:var(--cyan)"></div></div>
+            </div>
+            <div class="score-bar">
+              <div class="score-bar-header">
+                <span class="score-bar-label">Research Papers</span>
+                <span class="score-bar-value" style="color:var(--cyan)">0.90</span>
+              </div>
+              <div class="score-bar-track"><div class="score-bar-fill" style="width:90%;background:var(--cyan)"></div></div>
+            </div>
+            <div class="score-bar">
+              <div class="score-bar-header">
+                <span class="score-bar-label">Official Reports</span>
+                <span class="score-bar-value" style="color:var(--cyan2)">0.85</span>
+              </div>
+              <div class="score-bar-track"><div class="score-bar-fill" style="width:85%;background:var(--cyan2)"></div></div>
+            </div>
+            <div class="score-bar">
+              <div class="score-bar-header">
+                <span class="score-bar-label">Tech Blogs</span>
+                <span class="score-bar-value" style="color:var(--yellow)">0.70</span>
+              </div>
+              <div class="score-bar-track"><div class="score-bar-fill" style="width:70%;background:var(--yellow)"></div></div>
+            </div>
+            <div class="score-bar">
+              <div class="score-bar-header">
+                <span class="score-bar-label">News Articles</span>
+                <span class="score-bar-value" style="color:var(--yellow)">0.65</span>
+              </div>
+              <div class="score-bar-track"><div class="score-bar-fill" style="width:65%;background:var(--yellow)"></div></div>
+            </div>
+            <div class="score-bar">
+              <div class="score-bar-header">
+                <span class="score-bar-label">Viral Tweets</span>
+                <span class="score-bar-value" style="color:var(--red)">0.30</span>
+              </div>
+              <div class="score-bar-track"><div class="score-bar-fill" style="width:30%;background:var(--red)"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+const API = 'http://localhost:5000';
+
+// ── TIME CLOCK ──
+function updateClock() {
+  const now = new Date();
+  document.getElementById('sysTime').textContent =
+    now.toTimeString().slice(0,8);
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── TAB NAVIGATION ──
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (id === 'map') renderCareerMap();
+  if (id === 'geo') renderGeoList();
+}
+
+// ── HEALTH CHECK ──
+async function checkHealth() {
+  try {
+    const r = await fetch(`${API}/api/health`);
+    const d = await r.json();
+    setDot('dotGroq', 'lblGroq', d.groq, 'GROQ');
+    setDot('dotDDG', 'lblDDG', d.ddg, 'SEARCH');
+    setDot('dotYT', 'lblYT', d.youtube_transcript, 'YOUTUBE');
+  } catch(e) {
+    ['dotGroq','dotDDG','dotYT'].forEach(id => {
+      const el = document.getElementById(id);
+      el.className = 'dot dead';
+    });
+  }
+}
+function setDot(dotId, lblId, ok, label) {
+  const dot = document.getElementById(dotId);
+  dot.className = 'dot ' + (ok ? 'active' : 'warn');
+}
+checkHealth();
+
+// ── FORMAT AI OUTPUT ──
+function formatOutput(text) {
+  return text
+    .replace(/## (.+)/g, '<span class="h2">▸ $1</span>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong style="color:var(--cyan2)">$1</strong>')
+    .replace(/Score: ([\d.]+\/[\d.]+)/g, '<span class="score">Score: $1</span>')
+    .replace(/(\d+\.\d+)\/1\.00/g, '<span class="score">$1/1.00</span>')
+    .replace(/DATA INSUFFICIENT/g, '<span class="danger">DATA INSUFFICIENT</span>')
+    .replace(/EVACUATE ROLE/g, '<span class="danger">⚠ EVACUATE ROLE</span>')
+    .replace(/HIGH CAUTION/g, '<span style="color:var(--orange)">⚠ HIGH CAUTION</span>')
+    .replace(/ACCEPTABLE RISK/g, '<span class="good">✓ ACCEPTABLE RISK</span>')
+    .replace(/dying|DYING/g, '<span class="danger">DYING</span>')
+    .replace(/rising|RISING/g, '<span class="good">RISING</span>');
+}
+
+function renderSources(sources, containerId) {
+  const el = document.getElementById(containerId);
+  if (!sources || sources.length === 0) { el.innerHTML = '<span style="color:var(--text-dim);font-size:12px">No sources found.</span>'; return; }
+  el.innerHTML = sources.slice(0, 6).map(s => {
+    const trustColor = s.trust >= 0.8 ? 'var(--green)' : s.trust >= 0.6 ? 'var(--yellow)' : 'var(--red)';
+    const trustPct = Math.round(s.trust * 100);
+    return `
+      <div class="source-card">
+        <div class="source-card-header">
+          <span class="source-card-title">${s.title || '—'}</span>
+          <span class="badge" style="color:${trustColor};border-color:${trustColor};background:${trustColor}1a">
+            ${s.source_type || 'unknown'} ${trustPct}%
+          </span>
+        </div>
+        <div class="source-card-body">${(s.body || '').slice(0, 160)}...</div>
+        ${s.href ? `<a href="${s.href}" target="_blank" class="source-link">↗ ${s.href.slice(0,60)}</a>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function renderTriangulation(tri, containerId) {
+  const el = document.getElementById(containerId);
+  const ok = tri.verified;
+  el.innerHTML = `
+    <div class="tri-box ${ok ? 'tri-ok' : 'tri-warn'}">
+      <span>${ok ? '✓' : '⚠'}</span>
+      <div>
+        <div style="font-weight:700;margin-bottom:4px">${tri.note}</div>
+        <div>Confidence: <strong>${(tri.confidence * 100).toFixed(0)}%</strong> | Sources: ${tri.total_sources} | High-trust: ${tri.high_trust_sources}</div>
+      </div>
+    </div>`;
+}
+
+// ── DOUGHNUT GAUGE ──
+const gaugeInstances = {};
+function drawGauge(canvasId, value, color, label) {
+  if (gaugeInstances[canvasId]) gaugeInstances[canvasId].destroy();
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  gaugeInstances[canvasId] = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      datasets: [{
+        data: [value, 1 - value],
+        backgroundColor: [color, 'rgba(255,255,255,0.05)'],
+        borderWidth: 0,
+        hoverOffset: 0,
+      }]
+    },
+    options: {
+      cutout: '78%',
+      rotation: -90,
+      circumference: 180,
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: false },
+      },
+      animation: { animateRotate: true, duration: 1000 },
+    },
+    plugins: [{
+      id: 'centerText',
+      afterDraw(chart) {
+        const { ctx, chartArea: { top, bottom, left, right } } = chart;
+        const cx = (left + right) / 2, cy = (top + bottom) / 2 + 20;
+        ctx.save();
+        ctx.font = 'bold 26px "Orbitron", monospace';
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText((value * 100).toFixed(0) + '%', cx, cy);
+        ctx.restore();
+      }
+    }]
+  });
+}
+
+// ── DAILY BRAIN ──
+async function runDailyBrain() {
+  const btn = document.getElementById('btnBrain');
+  const out = document.getElementById('brainOutput');
+  btn.disabled = true;
+  btn.classList.add('scanning');
+  btn.innerHTML = '<div class="spinner"></div> Scanning Internet...';
+  out.innerHTML = '<div class="loading"><div class="spinner"></div>Running global macro scan — researching AGI, geopolitics, tech layoffs...</div>';
+
+  try {
+    const r = await fetch(`${API}/api/daily-brain`);
+    const d = await r.json();
+    if (d.error) { out.innerHTML = `<span class="danger">ERROR: ${d.error}</span>`; return; }
+    out.innerHTML = formatOutput(d.briefing || 'No briefing generated.');
+    renderSources(d.macro_sources, 'brainSources');
+    renderSurvivalBars(d.career_survival_snapshot);
+
+    // If from cache, show notice
+    if (d.from_cache) {
+      out.innerHTML = '<span style="color:var(--yellow);display:block;margin-bottom:12px">// ⚡ CACHED RESULT — Next scan in under 24h</span>' + out.innerHTML;
+    }
+  } catch(e) {
+    out.innerHTML = `<span class="danger">Connection error: ${e.message}\n\nMake sure the Flask server is running:\npython app.py</span>`;
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('scanning');
+    btn.innerHTML = '⬡ Initiate Daily Brain Scan';
+    renderThreatChart();
+  }
+}
+
+function renderSurvivalBars(data) {
+  if (!data) return;
+  const el = document.getElementById('survivalBars');
+  el.innerHTML = Object.entries(data).slice(0, 8).map(([career, info]) => {
+    const color = info.survival >= 0.75 ? 'var(--green)' : info.survival >= 0.5 ? 'var(--yellow)' : 'var(--red)';
+    return `
+      <div class="score-bar">
+        <div class="score-bar-header">
+          <span class="score-bar-label" style="font-size:12px">${career}</span>
+          <span class="score-bar-value" style="color:${color}">${(info.survival*100).toFixed(0)}%</span>
+        </div>
+        <div class="score-bar-track">
+          <div class="score-bar-fill" style="width:${info.survival*100}%;background:${color}"></div>
+        </div>
+      </div>`;
+  }).join('');
+  // Trigger animation
+  setTimeout(() => {
+    document.querySelectorAll('.score-bar-fill').forEach(el => {
+      el.style.transitionDuration = '1.2s';
+    });
+  }, 50);
+}
+
+function renderThreatChart() {
+  const careers = ['AI/ML Eng','DevOps','Cybersec','Quantum','Full-Stack','UI/UX','Blockchain','IT Support','Data Entry'];
+  const scores = [88, 80, 85, 78, 72, 60, 38, 25, 8];
+  const colors = scores.map(s => s >= 70 ? 'rgba(48,209,88,0.7)' : s >= 45 ? 'rgba(255,214,10,0.7)' : 'rgba(255,45,85,0.7)');
+  
+  if (gaugeInstances['threatChart']) gaugeInstances['threatChart'].destroy();
+  const ctx = document.getElementById('threatChart').getContext('2d');
+  gaugeInstances['threatChart'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: careers,
+      datasets: [{ data: scores, backgroundColor: colors, borderWidth: 0, borderRadius: 3 }]
+    },
+    options: {
+      indexAxis: 'y',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.raw}% survival` } } },
+      scales: {
+        x: { min: 0, max: 100, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#5a7a99', font: { family: 'Share Tech Mono', size: 9 } } },
+        y: { grid: { display: false }, ticks: { color: '#c8d8e8', font: { family: 'Rajdhani', size: 11, weight: '600' } } }
+      },
+      animation: { duration: 1000 }
+    }
+  });
+}
+
+// ── CAREER ANALYZER ──
+async function analyzeCareer() {
+  const btn = document.getElementById('btnCareer');
+  const out = document.getElementById('careerOutput');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Analyzing...';
+  out.innerHTML = '<div class="loading"><div class="spinner"></div>Researching career landscape with triangulated sources...</div>';
+  document.getElementById('careerScorePanel').style.display = 'none';
+
+  const body = {
+    career: document.getElementById('careerInput').value,
+    education: document.getElementById('educationInput').value,
+    country: document.getElementById('countryInput').value,
+    income_level: document.getElementById('incomeInput').value,
+    horizon_months: document.getElementById('horizonInput').value,
+    study_preference: document.getElementById('studyPreferenceInput').value,
+  };
+
+  try {
+    const r = await fetch(`${API}/api/analyze-career`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+    const d = await r.json();
+    if (d.error) { out.innerHTML = `<span class="danger">ERROR: ${d.error}</span>`; return; }
+
+    out.innerHTML = formatOutput(d.ai_analysis || 'No analysis generated.');
+    renderSources(d.sources, 'careerSources');
+
+    // Score panel
+    document.getElementById('careerScorePanel').style.display = 'block';
+    const score = d.survival_score || 0.5;
+    const color = score >= 0.75 ? '#30d158' : score >= 0.5 ? '#ffd60a' : '#ff2d55';
+    drawGauge('survivalGauge', score, color, 'Survival');
+
+    const trendColors = { rising: 'badge-green', stable: 'badge-yellow', falling: 'badge-orange', dying: 'badge-red', unknown: 'badge-cyan' };
+    document.getElementById('careerMeta').innerHTML = `
+      <div style="margin-bottom:8px"><span class="badge ${trendColors[d.survival_trend] || 'badge-cyan'}">${d.survival_trend || 'unknown'}</span></div>
+      <div style="font-size:13px;color:var(--text-dim);line-height:1.7;margin-bottom:10px">${d.survival_note || ''}</div>
+      <div style="font-size:12px;font-family:'Share Tech Mono',monospace;color:var(--text-dim)">
+        Geo Risk: <span style="color:${d.geo_risk > 0.5 ? 'var(--red)' : 'var(--green)'}">${((d.geo_risk||0)*100).toFixed(0)}%</span>
+      </div>`;
+
+    if (d.triangulation) renderTriangulation(d.triangulation, 'careerSources');
+  } catch(e) {
+    out.innerHTML = `<span class="danger">Connection error: ${e.message}</span>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '◈ Run Career Analysis';
+  }
+}
+
+// ── GEO RISK ──
+async function calcGeoRisk() {
+  const btn = document.getElementById('btnGeo');
+  const out = document.getElementById('geoOutput');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Calculating...';
+  out.innerHTML = '<div class="loading"><div class="spinner"></div>Running geopolitical risk model...</div>';
+  document.getElementById('geoResultPanel').style.display = 'none';
+
+  const body = {
+    company_country: document.getElementById('geoCompany').value,
+    employee_country: document.getElementById('geoEmployee').value,
+    role: document.getElementById('geoRole').value,
+  };
+
+  try {
+    const r = await fetch(`${API}/api/geo-risk`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+    const d = await r.json();
+    if (d.error) { out.innerHTML = `<span class="danger">ERROR: ${d.error}</span>`; return; }
+
+    out.innerHTML = formatOutput(d.ai_analysis || '');
+
+    document.getElementById('geoResultPanel').style.display = 'block';
+    const risk = d.composite_risk || 0.5;
+    const rColor = risk >= 0.7 ? '#ff2d55' : risk >= 0.4 ? '#ffd60a' : '#30d158';
+    drawGauge('riskGauge', risk, rColor, 'Risk');
+
+    const recBadge = d.recommendation === 'EVACUATE ROLE' ? 'badge-red' : d.recommendation === 'HIGH CAUTION' ? 'badge-orange' : 'badge-green';
+    document.getElementById('geoMeta').innerHTML = `
+      <div style="margin-bottom:8px"><span class="badge ${recBadge}">${d.recommendation || '—'}</span></div>
+      <div style="font-size:12px;font-family:'Share Tech Mono',monospace;color:var(--text-dim);line-height:2">
+        Company: <strong style="color:var(--text)">${d.company_country}</strong> — ${d.company_risk_label}<br>
+        Risk Score: <strong style="color:${rColor}">${(risk*100).toFixed(0)}%</strong><br>
+        Sanction Risk: <strong style="color:${d.sanction_risk ? 'var(--red)' : 'var(--green)'}">${d.sanction_risk ? 'YES ⚠' : 'No'}</strong><br>
+        Cross-Border: <strong style="color:${d.cross_border ? 'var(--yellow)' : 'var(--green)'}">${d.cross_border ? 'YES' : 'Same country'}</strong>
+      </div>`;
+
+    renderGeoBarChart(d);
+  } catch(e) {
+    out.innerHTML = `<span class="danger">Connection error: ${e.message}</span>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '◉ Calculate Risk Profile';
+  }
+}
+
+function renderGeoBarChart(d) {
+  if (gaugeInstances['geoBarChart']) gaugeInstances['geoBarChart'].destroy();
+  const ctx = document.getElementById('geoBarChart').getContext('2d');
+  const risk = d.composite_risk;
+  const safety = d.job_safety_score;
+  gaugeInstances['geoBarChart'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Composite Risk', 'Job Safety', 'Company Risk', 'Sanction Risk'],
+      datasets: [{
+        data: [risk*100, safety*100, d.company_risk_score*100, d.sanction_risk ? 85 : 5],
+        backgroundColor: ['rgba(255,45,85,0.7)', 'rgba(48,209,88,0.7)', 'rgba(255,107,53,0.7)', 'rgba(255,214,10,0.7)'],
+        borderWidth: 0, borderRadius: 3,
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min: 0, max: 100, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#5a7a99', font: { size: 9, family: 'Share Tech Mono' }, callback: v => v + '%' } },
+        x: { grid: { display: false }, ticks: { color: '#c8d8e8', font: { size: 10, family: 'Rajdhani', weight: '600' } } }
+      }
+    }
+  });
+}
+
+async function renderGeoList() {
+  try {
+    const r = await fetch(`${API}/api/geo-map`);
+    const d = await r.json();
+    const el = document.getElementById('geoCountryList');
+    el.innerHTML = Object.entries(d).map(([cc, info]) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)">
+        <span style="font-size:13px;font-weight:600">${cc}</span>
+        <span style="font-size:11px;color:var(--text-dim)">${info.label}</span>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:11px;color:${info.color}">${(info.risk*100).toFixed(0)}%</span>
+      </div>`).join('');
+  } catch(e) {}
+}
+
+// ── CAREER MAP ──
+async function renderCareerMap() {
+  try {
+    const r = await fetch(`${API}/api/career-map`);
+    const d = await r.json();
+
+    // Chart
+    const labels = Object.keys(d);
+    const values = Object.values(d).map(v => Math.round(v.survival * 100));
+    const colors = values.map(v => v >= 70 ? 'rgba(48,209,88,0.75)' : v >= 45 ? 'rgba(255,214,10,0.75)' : 'rgba(255,45,85,0.75)');
+
+    if (gaugeInstances['careerMapChart']) gaugeInstances['careerMapChart'].destroy();
+    const ctx = document.getElementById('careerMapChart').getContext('2d');
+    gaugeInstances['careerMapChart'] = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{ data: values, backgroundColor: colors, borderWidth: 0, borderRadius: 4 }]
+      },
+      options: {
+        indexAxis: 'y',
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { min: 0, max: 100, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5a7a99', font: { size: 9, family: 'Share Tech Mono' }, callback: v => v + '%' } },
+          y: { grid: { display: false }, ticks: { color: '#c8d8e8', font: { size: 10, family: 'Rajdhani', weight: '600' } } }
+        },
+        animation: { duration: 1200 }
+      }
+    });
+
+    // Table
+    const tbody = document.getElementById('careerTableBody');
+    const trendColors = { rising: 'badge-green', stable: 'badge-yellow', falling: 'badge-orange', dying: 'badge-red', unknown: 'badge-cyan' };
+    tbody.innerHTML = Object.entries(d).sort((a,b) => b[1].survival - a[1].survival).map(([name, info]) => `
+      <tr>
+        <td style="font-weight:600">${name}</td>
+        <td style="font-family:'Share Tech Mono',monospace;color:${info.survival>=0.7?'var(--green)':info.survival>=0.5?'var(--yellow)':'var(--red)'}">${(info.survival*100).toFixed(0)}%</td>
+        <td><span class="badge ${trendColors[info.trend]||'badge-cyan'}">${info.trend}</span></td>
+        <td style="color:var(--text-dim);font-size:12px">${info.note}</td>
+      </tr>`).join('');
+  } catch(e) {
+    document.getElementById('careerTableBody').innerHTML = `<tr><td colspan="4" style="color:var(--red)">Server not running. Start with: python app.py</td></tr>`;
+  }
+}
+
+// ── YOUTUBE ──
+async function analyzeYT() {
+  const videoId = document.getElementById('ytVideoId').value.trim();
+  if (!videoId) { alert('Enter a YouTube video ID'); return; }
+  const btn = document.getElementById('btnYT');
+  const out = document.getElementById('ytOutput');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Reading Transcript...';
+  out.innerHTML = '<div class="loading"><div class="spinner"></div>Fetching transcript and extracting career intelligence...</div>';
+
+  try {
+    const r = await fetch(`${API}/api/youtube-insight`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({video_id:videoId}) });
+    const d = await r.json();
+    if (d.error) { out.innerHTML = `<span class="danger">ERROR: ${d.error}</span>`; return; }
+    out.innerHTML = formatOutput(d.analysis || '');
+    document.getElementById('ytMeta').style.display = 'flex';
+    document.getElementById('ytTrustBadge').textContent = `TRUST: ${Math.round((d.trust_score||0)*100)}%`;
+  } catch(e) {
+    out.innerHTML = `<span class="danger">Connection error: ${e.message}</span>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '▷ Extract Career Intelligence';
+  }
+}
+
+// ── SEARCH ──
+async function runSearch() {
+  const q = document.getElementById('searchQuery').value.trim();
+  if (!q) return;
+  const btn = document.getElementById('btnSearch');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div>';
+  document.getElementById('searchResults').innerHTML = '<div class="loading"><div class="spinner"></div>Searching with trust scoring...</div>';
+
+  try {
+    const r = await fetch(`${API}/api/search`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({query:q}) });
+    const d = await r.json();
+    if (d.error) { document.getElementById('searchResults').innerHTML = `<span class="danger">${d.error}</span>`; return; }
+    renderSources(d.results, 'searchResults');
+    if (d.triangulation) renderTriangulation(d.triangulation, 'triangulationBox');
+  } catch(e) {
+    document.getElementById('searchResults').innerHTML = `<span class="danger">${e.message}</span>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '⌕ Search';
+  }
+}
+
+// Enter key for search
+document.getElementById('searchQuery').addEventListener('keydown', e => { if(e.key==='Enter') runSearch(); });
+
+// Init
+renderThreatChart();
+renderSurvivalBars({
+  "AI/ML Engineer": {"survival": 0.88},
+  "DevOps / Platform Eng": {"survival": 0.80},
+  "Cybersecurity Engineer": {"survival": 0.85},
+  "Full-Stack Developer": {"survival": 0.72},
+  "Blockchain Developer": {"survival": 0.38},
+  "Data Entry / Manual QA": {"survival": 0.08},
+});
+</script>
+</body>
+</html>
